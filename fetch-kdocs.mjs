@@ -74,12 +74,15 @@ try {
 
   const parsePasses=text=>/^\d+$/.test(String(text).trim())?Number(text):null;
   function parseSeconds(text) {
-    const value=String(text).trim();
-    if(/^\d+(?:\.\d+)?$/.test(value)) return Number(value);
-    const slash=value.match(/^(\d+(?:\.\d+)?)\s*\/\s*\d+(?:\.\d+)?$/);
-    if(slash) return Number(slash[1]);
-    const mixed=value.match(/^\d+\s*(?:回合)?\s+(\d{3,5})$/);
-    return mixed?Number(mixed[1]):null;
+    const value = String(text).trim();
+    // A round count before the time is not a second result, e.g. "15回合 2960" or "15 2609".
+    const roundAndTime = value.match(/^(?:\d+\s*回合|\d{1,2})[ \t]+(\d{3,5})$/);
+    if (roundAndTime) return Number(roundAndTime[1]);
+
+    const results = value.split(/\s*[/／、,，;；]\s*|\s+/);
+    if (!results.every(result => /^\d+(?:\.\d+)?$/.test(result))) return null;
+    const times = results.map(Number);
+    return times.every(Number.isFinite) ? Math.max(...times) : null;
   }
   const links=text=>[...String(text).matchAll(/https?:\/\/.*?(?=https?:\/\/|\s|$)/g)].map(match=>match[0].replace(/[，。；,;]+$/,''));
   const items=rows.map(row=>({...row,passes:parsePasses(row.passesText),seconds:parseSeconds(row.timeText),links:links(row.linksText),rank:null}));
