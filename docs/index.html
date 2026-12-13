@@ -3,161 +3,319 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
   <title>赛事实时排名</title>
   <style>
-    :root { color-scheme: light; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #17233a; background: #f3f6fb; }
+    :root {
+      color-scheme: light;
+      --background: #f5f6f8;
+      --surface: #fff;
+      --ink: #192335;
+      --muted: #536173;
+      --accent: #2347ad;
+      --line: #dee3eb;
+      --highlight: #f0f4fd;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--background);
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; min-width: 320px; }
-    .wrap { max-width: 1120px; margin: auto; padding: 34px 22px 70px; }
-    header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-    h1 { font-size: clamp(27px, 4vw, 42px); letter-spacing: -.04em; margin: 0 0 8px; }
-    .subtitle { color: #64748b; font-size: 14px; margin: 0; line-height: 1.6; }
-    .status { flex-shrink: 0; padding: 9px 12px; border-radius: 999px; background: #e4f7eb; color: #146a39; font-size: 12px; }
-    .status.error { background: #fff1e5; color: #9b4f0d; }
-    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .manual { display: inline-block; padding: 9px 12px; border-radius: 999px; border: 1px solid #cbd8ed; background: white; color: #2347ad; text-decoration: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .manual:hover { background: #eef3ff; }
-    .stats { display: flex; gap: 12px; margin-bottom: 20px; }
-    .stat { background: white; border: 1px solid #e4eaf2; border-radius: 14px; padding: 14px 18px; min-width: 140px; }
-    .stat strong { font-size: 24px; display: block; }
-    .stat span { font-size: 12px; color: #64748b; }
-    .tabs { display: flex; gap: 8px; margin: 0 0 14px; }
-    .tabs button { border: 1px solid #d7e1ee; background: white; color: #52647e; border-radius: 10px; padding: 10px 16px; font: inherit; font-size: 14px; cursor: pointer; }
-    .tabs button.active { color: white; background: #2347ad; border-color: #2347ad; }
-    .tablebox { overflow-x: auto; background: white; border: 1px solid #e1e8f2; border-radius: 16px; box-shadow: 0 12px 30px #233a6510; }
-    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    th { background: #f8faff; text-align: left; color: #71809b; font-size: 12px; font-weight: 600; padding: 14px 16px; }
-    td { border-top: 1px solid #edf1f6; padding: 12px 16px; font-size: 14px; vertical-align: middle; }
-    tbody tr { cursor: default; }
-    tbody tr:hover { background: #f4f8ff; }
-    .rank { font-weight: 800; color: #2347ad; font-size: 17px; }
-    .rank.top { color: #d48b24; }
-    .number { color: #76849b; font-variant-numeric: tabular-nums; }
+    body { margin: 0; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wrap { max-width: 70rem; margin: auto; padding: 2.25rem clamp(1rem, 4vw, 2rem) 3rem; }
+    .heading, .toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; flex-wrap: wrap; }
+    h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); line-height: 1.2; letter-spacing: -.035em; margin: 0; }
+    .actions { display: flex; align-items: center; gap: 0 1rem; flex-wrap: wrap; }
+    .status { color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+    .status.error { color: #8b4710; }
+    .manual { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .8125rem; }
+    .toolbar { margin: .9rem 0 .75rem; }
+    .stats { margin: 0; color: var(--muted); font-size: .875rem; }
+    .stats strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .tabs { display: inline-flex; gap: .125rem; padding: .2rem; border-radius: .75rem; background: #e8ecf3; }
+    .tabs button { flex: 1; padding: .4rem .95rem; min-height: 2.75rem; border: 1px solid transparent; border-radius: .55rem; background: transparent; color: var(--muted); font-size: .875rem; font-weight: 600; }
+    .tabs button[aria-pressed="true"] { background: var(--surface); color: var(--accent); border-color: #d8dfec; }
+    .tablebox { border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+    table { width: 100%; border-spacing: 0; table-layout: fixed; }
+    th, td { padding: .25rem 1rem; text-align: left; }
+    th { height: 2.5rem; background: #f9fafc; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+    th:first-child { border-start-start-radius: .95rem; }
+    th:last-child { border-start-end-radius: .95rem; }
+    td { height: 3.25rem; border-top: 1px solid var(--line); font-size: .9375rem; }
+    tbody tr:last-child td:first-child { border-end-start-radius: .95rem; }
+    tbody tr:last-child td:last-child { border-end-end-radius: .95rem; }
+    tbody tr[data-number] { cursor: pointer; }
+    tbody tr[data-number]:focus-within { background: var(--highlight); }
+    @media (hover: hover) {
+      tbody tr[data-number]:hover { background: var(--highlight); }
+    }
+    .rank-col { width: 5rem; }
+    .number-col { width: 5.5rem; }
+    .passes-col { width: 5.5rem; }
+    .time-col { width: 8rem; }
+    .detail-col { width: 5.5rem; }
+    .rank { display: inline-grid; place-items: center; min-width: 2rem; min-height: 2rem; border-radius: .5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .rank[data-place="1"] { color: #714700; background: #f7edd3; }
+    .rank[data-place="2"] { color: #48576a; background: #edf0f4; }
+    .rank[data-place="3"] { color: #774631; background: #f5ebe5; }
     .team { font-weight: 650; overflow-wrap: anywhere; }
-    .score { font-variant-numeric: tabular-nums; }
-    .muted { color: #9aa6b8; }
-    .hint { margin: 14px 2px; color: #728098; font-size: 12px; line-height: 1.6; }
-    .source { color: #2347ad; text-decoration: none; }
-    .source:hover { text-decoration: underline; }
-    .tooltip { position: fixed; z-index: 10; width: min(360px, calc(100vw - 28px)); max-height: calc(100vh - 20px); overflow: auto; padding: 16px; background: #17233a; color: white; border-radius: 13px; box-shadow: 0 16px 38px #17233a55; display: none; font-size: 13px; line-height: 1.5; pointer-events: auto; }
-    .tooltip h3 { font-size: 15px; margin: 0 0 10px; }
-    .tooltip-close { float: right; border: 0; background: transparent; color: #d6e2f7; font-size: 20px; line-height: 1; padding: 0 0 8px 8px; cursor: pointer; }
-    .tooltip dl { display: grid; grid-template-columns: 70px 1fr; gap: 7px 8px; margin: 0; }
-    .tooltip dt { color: #acbad0; }
-    .tooltip dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-    .tooltip a { color: #a7c3ff; overflow-wrap: anywhere; }
-    .tooltip .links { margin-top: 12px; display: flex; flex-direction: column; gap: 5px; }
-    @media (max-width: 700px) {
-      header { align-items: start; flex-direction: column; }
-      .wrap { padding: 24px 12px 50px; }
-      .stat { min-width: 120px; }
-      .tablebox { overflow: visible; }
-      table, tbody { display: block; width: 100%; }
-      thead { display: none; }
-      tbody tr { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: "rank team team" "rank number passes" "rank time link"; gap: 6px 10px; padding: 14px; border-top: 1px solid #edf1f6; }
-      tbody tr:first-child { border-top: 0; }
-      tbody td { display: block; border: 0; padding: 0; min-width: 0; font-size: 13px; }
-      tbody td:nth-child(1) { grid-area: rank; align-self: center; font-size: 21px; }
-      tbody td:nth-child(2) { grid-area: number; color: #728098; }
-      tbody td:nth-child(3) { grid-area: team; font-size: 16px; line-height: 1.45; }
-      tbody td:nth-child(4) { grid-area: passes; text-align: right; white-space: nowrap; }
-      tbody td:nth-child(5) { grid-area: time; color: #52647e; }
-      tbody td:nth-child(6) { grid-area: link; text-align: right; white-space: nowrap; }
-      tbody td:nth-child(2)::before { content: "序号 "; }
-      tbody td:nth-child(4)::before { content: "通关 "; color: #728098; }
-      tbody td:nth-child(5)::before { content: "成绩 "; color: #728098; }
-      .tooltip { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto; max-height: 65vh; }
+    .number, .muted { color: var(--muted); }
+    .number, .score { font-variant-numeric: tabular-nums; }
+    .score { text-align: right; }
+    .detail-cell { text-align: right; }
+    .row-detail { min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; border-radius: .4rem; color: var(--accent); background: transparent; font-size: .875rem; font-weight: 600; }
+    .row-detail:hover { text-decoration: underline; }
+    .empty { padding: 1rem; }
+    footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin: .75rem .125rem 0; color: var(--muted); font-size: .8125rem; line-height: 1.6; }
+    footer p { margin: 0; }
+    .details-panel { border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: var(--surface); color: var(--ink); box-shadow: 0 10px 30px #19233523; }
+    .hover-panel { position: fixed; z-index: 10; width: min(22rem, calc(100vw - 1rem)); max-height: calc(100dvh - 1rem); overflow: auto; }
+    dialog { width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); }
+    dialog::backdrop { background: #19233566; }
+    .details-heading { overflow-wrap: anywhere; margin: 0 0 .75rem; font-size: 1.125rem; line-height: 1.4; }
+    .details-heading:focus { outline: none; }
+    .dialog-top { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+    .close-details { flex-shrink: 0; min-height: 2.75rem; padding: 0 .5rem; border: 0; background: transparent; color: var(--accent); }
+    .details-panel dl { display: grid; grid-template-columns: minmax(5em, auto) minmax(0, 1fr); gap: .45rem .75rem; margin: 0; font-size: .875rem; line-height: 1.5; }
+    .details-panel dt { color: var(--muted); }
+    .details-panel dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: .55rem; }
+    .links a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .875rem; overflow-wrap: anywhere; }
+    @media (max-width: 44rem) {
+      .wrap { padding-top: 1.25rem; }
+      .heading { gap: .125rem 1rem; }
+      .toolbar { margin-top: .45rem; }
+      .tabs { width: 100%; }
+      table, tbody { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+      tbody tr[data-number] {
+        display: grid;
+        grid-template-columns: 2.125rem auto auto minmax(0, 1fr) 2.75rem;
+        grid-template-areas: "rank team team team detail" "rank number passes time detail";
+        align-items: center;
+        gap: .25rem clamp(.25rem, 1.5vw, .65rem);
+        padding: .65rem .25rem .65rem .65rem;
+        border-top: 1px solid var(--line);
+      }
+      tbody tr:first-child { border-top: 0; border-start-start-radius: .95rem; border-start-end-radius: .95rem; }
+      tbody tr:last-child { border-end-start-radius: .95rem; border-end-end-radius: .95rem; }
+      td { min-width: 0; height: auto; border: 0; padding: 0; font-size: .8125rem; }
+      .rank-cell { grid-area: rank; }
+      .number { grid-area: number; }
+      .team { grid-area: team; font-size: 1rem; line-height: 1.35; }
+      .passes { grid-area: passes; }
+      .time { grid-area: time; overflow-wrap: anywhere; }
+      .score { text-align: left; }
+      .number::before { content: "序号 "; }
+      .passes::before { content: "通关 "; color: var(--muted); }
+      .detail-cell { grid-area: detail; }
+      .row-detail span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+      .row-detail::after { content: ""; display: inline-block; width: .4rem; height: .4rem; border: solid var(--muted); border-width: .1rem .1rem 0 0; transform: rotate(45deg); }
+      .hover-panel { display: none; }
+      dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 80dvh; margin: 0; border-end-start-radius: 0; border-end-end-radius: 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
     }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <header>
-      <div><h1>赛事实时排名</h1><p class="subtitle">先比通关数，通关数相同再比用时，用时短者优先。</p></div>
-      <div class="header-actions"><a class="manual" href="https://github.com/Xia111111line/-event-live-ranking/actions/workflows/update-ranking.yml" target="_blank" rel="noopener noreferrer" title="在 GitHub 页面选择 Run workflow；完成后此页会自动显示新成绩">管理员手动更新</a><div class="status" id="status">正在读取原表…</div></div>
+    <header class="heading">
+      <h1>赛事实时排名</h1>
+      <div class="actions">
+        <span id="status" class="status" role="status">正在读取排名…</span>
+        <a class="manual" href="https://github.com/Xia111111line/-event-live-ranking/actions/workflows/update-ranking.yml" target="_blank" rel="noopener noreferrer" title="在 GitHub 选择 Run workflow">管理员手动更新</a>
+      </div>
     </header>
-    <div class="stats"><div class="stat"><strong id="total">—</strong><span>队伍总数</span></div><div class="stat"><strong id="rankedCount">—</strong><span>可排名队伍</span></div></div>
-    <div class="tabs"><button class="active" data-view="ranked">成绩排名</button><button data-view="original">原表顺序 · 实际排名</button></div>
-    <div class="tablebox"><table><thead><tr><th style="width: 86px">名次</th><th style="width: 100px">队伍序号</th><th>队伍名</th><th style="width: 105px">通关数</th><th style="width: 135px">成绩</th><th class="hide-small" style="width: 100px">成绩链接</th></tr></thead><tbody id="body"></tbody></table></div>
-    <p class="hint">鼠标悬停或点击队伍行查看详情和成绩链接。序号按原表行号减一；通关数或成绩秒数尚未明确填写的队伍暂不计名次。管理员可点上方按钮，在 GitHub 页面选择「Run workflow」手动拉取；完成后此页会自动显示新成绩。<a class="source" href="https://www.kdocs.cn/l/cu0psifHt1de?f=201" target="_blank" rel="noopener noreferrer">打开原表</a></p>
+    <div class="toolbar">
+      <p class="stats"><strong id="total">—</strong> 支参赛 · <strong id="rankedCount">—</strong> 支已排名</p>
+      <div class="tabs" role="group" aria-label="榜单顺序">
+        <button type="button" data-view="ranked" aria-pressed="true">成绩排名</button>
+        <button type="button" data-view="original" aria-pressed="false">原表顺序</button>
+      </div>
+    </div>
+    <div class="tablebox">
+      <table role="table" aria-label="队伍排名">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th class="rank-col" scope="col" role="columnheader">名次</th>
+            <th class="number-col" scope="col" role="columnheader">队伍序号</th>
+            <th scope="col" role="columnheader">队伍名</th>
+            <th class="passes-col score" scope="col" role="columnheader">通关数</th>
+            <th class="time-col score" scope="col" role="columnheader">用时</th>
+            <th class="detail-col detail-cell" scope="col" role="columnheader">详情</th>
+          </tr>
+        </thead>
+        <tbody id="body" role="rowgroup"><tr><td class="empty muted" colspan="6">正在读取排名…</td></tr></tbody>
+      </table>
+    </div>
+    <footer>
+      <p>通关数多者优先，通关数相同则用时短者优先。</p>
+      <a href="https://www.kdocs.cn/l/cu0psifHt1de?f=201" target="_blank" rel="noopener noreferrer">打开原表</a>
+    </footer>
   </main>
-  <div class="tooltip" id="tooltip"></div>
+  <aside id="hoverDetails" class="details-panel hover-panel" aria-label="队伍详情" hidden></aside>
+  <dialog id="details" class="details-panel" aria-labelledby="detailsTitle">
+    <div class="dialog-top">
+      <h2 id="detailsTitle" class="details-heading" tabindex="-1" autofocus></h2>
+      <form method="dialog"><button type="submit" class="close-details">关闭</button></form>
+    </div>
+    <div id="detailsContent"></div>
+  </dialog>
   <script>
     const body = document.querySelector('#body');
-    const tooltip = document.querySelector('#tooltip');
+    const statusLabel = document.querySelector('#status');
+    const hoverPanel = document.querySelector('#hoverDetails');
+    const dialog = document.querySelector('#details');
+    const viewButtons = document.querySelectorAll('.tabs button');
+    const canHover = matchMedia('(min-width: 44.01rem) and (hover: hover)');
+    const timeFormat = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', hour12: false,
+    });
     let data;
     let view = 'ranked';
-    let activeRow = null;
+    let hoverRow;
     let hideTimer;
-    const escapeHtml = text => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-    const display = value => value === null || value === '' ? '<span class="muted">—</span>' : escapeHtml(value);
-    function render() {
-      if (!data) return;
-      const rows = view === 'ranked' ? data.ranked : data.original;
-      body.innerHTML = rows.map(row => `<tr data-number="${row.number}">
-        <td><span class="rank ${row.rank !== null && row.rank <= 3 ? 'top' : ''}">${display(row.rank)}</span></td>
-        <td class="number">${row.number}</td><td class="team">${escapeHtml(row.name)}</td>
-        <td class="score">${display(row.passes)}</td><td class="score">${row.seconds === null ? '<span class="muted">待补充</span>' : escapeHtml(row.seconds) + ' 秒'}</td>
-        <td class="hide-small">${row.links.length ? '<span class="source">查看 ↗</span>' : '<span class="muted">—</span>'}</td></tr>`).join('');
-      if (!rows.length) body.innerHTML = '<tr><td colspan="6" class="muted">暂无可排名的队伍</td></tr>';
+    let dialogTeam;
+    let snapshot = '';
+
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[char]));
+    const display = value => value == null || value === '' ? '<span class="muted">—</span>' : escapeHtml(value);
+
+    function getRow(target) {
+      return target.closest('tr[data-number]');
     }
-    function detail(row) {
+
+    function render() {
+      const focusedNumber = getRow(document.activeElement)?.dataset.number;
+      hideHover();
+      const rows = data[view];
+      body.innerHTML = rows.map(row => `
+        <tr role="row" data-number="${row.number}">
+          <td role="cell" class="rank-cell"><span class="rank" data-place="${row.rank ?? ''}">${display(row.rank)}</span></td>
+          <td role="cell" class="number">${row.number}</td>
+          <td role="cell" class="team">${escapeHtml(row.name)}</td>
+          <td role="cell" class="score passes">${display(row.passes)}</td>
+          <td role="cell" class="score time">${row.seconds === null ? '<span class="muted">待补充</span>' : escapeHtml(row.seconds) + ' 秒'}</td>
+          <td role="cell" class="detail-cell"><button type="button" class="row-detail" aria-haspopup="dialog" aria-label="查看 ${escapeHtml(row.name)} 的详情"><span>详情</span></button></td>
+        </tr>`).join('') || '<tr><td colspan="6" class="empty muted">暂无可排名的队伍</td></tr>';
+      if (focusedNumber) focusTeam(focusedNumber);
+    }
+
+    function focusTeam(number) {
+      body.querySelector(`tr[data-number="${number}"] .row-detail`)?.focus({preventScroll: true});
+    }
+
+    function detailContent(row) {
       const parts = [
         ['队伍序号', row.number], ['实际名次', row.rank ?? '待定'], ['通关数', row.passesText || '未填写'],
-        ['成绩原文', row.timeText || '未填写'], ['比赛时间', row.matchTime || '未填写'],
-        ['视频位置', row.clip || '未填写'], ['备注', row.note || '无'],
-      ];
-      tooltip.innerHTML = `<button type="button" class="tooltip-close" aria-label="关闭详情">×</button><h3>${escapeHtml(row.name)}</h3><dl>${parts.map(([key,value]) => `<dt>${key}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>` +
-        (row.links.length ? `<div class="links">${row.links.map((url,index) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">成绩链接 ${index+1} ↗</a>`).join('')}</div>` : '');
+        ['成绩原文', row.timeText || '未填写'], ['比赛时间', row.matchTime], ['视频位置', row.clip], ['备注', row.note],
+      ].filter(([, value]) => value !== '' && value != null);
+      const links = row.links.filter(url => /^https?:\/\//i.test(url));
+      const details = parts.map(([label, value]) => `<dt>${label}</dt><dd>${escapeHtml(value)}</dd>`).join('');
+      const videos = links.map((url, index) =>
+        `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">成绩链接${links.length > 1 ? ' ' + (index + 1) : ''}</a>`
+      ).join('');
+      return `<dl>${details}</dl>${videos ? '<div class="links">' + videos + '</div>' : ''}`;
     }
-    function positionTooltip(event) {
-      const x = Math.min(event.clientX + 14, innerWidth - tooltip.offsetWidth - 10);
-      const y = Math.min(event.clientY + 14, innerHeight - tooltip.offsetHeight - 10);
-      tooltip.style.left = Math.max(8, x) + 'px'; tooltip.style.top = Math.max(8, y) + 'px';
+
+    function hideHover() {
+      clearTimeout(hideTimer);
+      hoverRow = null;
+      hoverPanel.hidden = true;
     }
-    body.addEventListener('mouseover', event => {
-      const tr = event.target.closest('tr[data-number]');
-      if (!tr || !data) return;
-      const row = data.original.find(item => item.number === Number(tr.dataset.number));
+
+    function scheduleHideHover() {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(hideHover, 260);
+    }
+
+    body.addEventListener('pointerover', event => {
+      if (event.pointerType !== 'mouse' || !canHover.matches || dialog.open || !data) return;
+      const row = getRow(event.target);
       if (!row) return;
-      clearTimeout(hideTimer); activeRow = tr; detail(row); tooltip.style.display = 'block'; positionTooltip(event);
+      clearTimeout(hideTimer);
+      if (hoverRow === row) return;
+      const team = data.original.find(item => item.number === Number(row.dataset.number));
+      hoverRow = row;
+      hoverPanel.innerHTML = `<h2 class="details-heading">${escapeHtml(team.name)}</h2>${detailContent(team)}`;
+      hoverPanel.hidden = false;
+      const bounds = row.getBoundingClientRect();
+      const x = Math.min(bounds.right - 12, event.clientX + 12, innerWidth - hoverPanel.offsetWidth - 8);
+      const y = Math.min(bounds.bottom, innerHeight - hoverPanel.offsetHeight - 8);
+      hoverPanel.style.left = Math.max(8, x) + 'px';
+      hoverPanel.style.top = Math.max(8, y) + 'px';
     });
-    body.addEventListener('mousemove', event => { if (activeRow) positionTooltip(event); });
-    body.addEventListener('mouseleave', () => { activeRow = null; hideTimer = setTimeout(() => { tooltip.style.display = 'none'; }, 250); });
-    tooltip.addEventListener('mouseenter', () => clearTimeout(hideTimer));
-    tooltip.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
-    tooltip.addEventListener('click', event => { if (event.target.closest('.tooltip-close')) tooltip.style.display = 'none'; });
-    document.addEventListener('click', event => { if (!tooltip.contains(event.target) && !body.contains(event.target)) tooltip.style.display = 'none'; });
+    body.addEventListener('pointerleave', scheduleHideHover);
+    hoverPanel.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+    hoverPanel.addEventListener('pointerleave', scheduleHideHover);
+    hoverPanel.addEventListener('focusin', () => clearTimeout(hideTimer));
+    hoverPanel.addEventListener('focusout', event => {
+      if (!hoverPanel.contains(event.relatedTarget)) scheduleHideHover();
+    });
+    window.addEventListener('resize', hideHover);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') hideHover(); });
+
     body.addEventListener('click', event => {
-      const tr = event.target.closest('tr[data-number]');
-      if (!tr || !data) return;
-      const row = data.original.find(item => item.number === Number(tr.dataset.number));
-      activeRow = tr; detail(row); tooltip.style.display = 'block'; positionTooltip(event);
+      const row = getRow(event.target);
+      if (!row || !data) return;
+      const team = data.original.find(item => item.number === Number(row.dataset.number));
+      hideHover();
+      dialogTeam = row.dataset.number;
+      document.querySelector('#detailsTitle').textContent = team.name;
+      document.querySelector('#detailsContent').innerHTML = detailContent(team);
+      dialog.showModal();
     });
-    document.querySelectorAll('.tabs button').forEach(button => button.addEventListener('click', () => {
-      view = button.dataset.view;
-      document.querySelectorAll('.tabs button').forEach(item => item.classList.toggle('active', item === button));
-      tooltip.style.display = 'none'; render();
-    }));
+    dialog.addEventListener('close', () => focusTeam(dialogTeam));
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
+
+    for (const button of viewButtons) {
+      button.addEventListener('click', () => {
+        view = button.dataset.view;
+        for (const item of viewButtons) item.setAttribute('aria-pressed', String(item === button));
+        if (data) render();
+      });
+    }
+
+    function setStatus(message, isError = false) {
+      if (statusLabel.textContent !== message) statusLabel.textContent = message;
+      statusLabel.classList.toggle('error', isError);
+    }
+
     async function update() {
       try {
-        const response = await fetch('./data.json', {cache:'no-store'});
+        const response = await fetch('./data.json', {cache: 'no-store'});
+        if (!response.ok) throw new Error('读取失败');
         const result = await response.json();
-        if (!result.original) throw new Error(result.error || '读取失败');
-        data = result; render();
-        document.querySelector('#total').textContent = data.total;
-        document.querySelector('#rankedCount').textContent = data.rankedCount;
-        const status = document.querySelector('#status');
-        const stale = Date.now() - Date.parse(result.updatedAt) > 12 * 60 * 1000;
-        status.textContent = stale ? `更新延迟 · 最近更新 ${new Date(result.updatedAt).toLocaleTimeString('zh-CN', {hour12:false})}` : `最近更新 · ${new Date(result.updatedAt).toLocaleTimeString('zh-CN', {hour12:false})}`;
-        status.classList.toggle('error', stale);
-      } catch (error) {
-        const status = document.querySelector('#status'); status.textContent = `读取失败 · ${error.message}`; status.classList.add('error');
+        if (!Array.isArray(result.original) || !Array.isArray(result.ranked)) throw new Error('数据格式有误');
+        const updated = new Date(result.updatedAt);
+        const stale = Date.now() - updated.getTime() > 12 * 60 * 1000;
+        const time = timeFormat.format(updated);
+        const nextSnapshot = JSON.stringify(result.original);
+        data = result;
+        if (nextSnapshot !== snapshot) {
+          snapshot = nextSnapshot;
+          render();
+          document.querySelector('#total').textContent = data.total;
+          document.querySelector('#rankedCount').textContent = data.rankedCount;
+        }
+        statusLabel.title = '北京时间 ' + updated.toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai', hour12: false});
+        setStatus((stale ? '更新延迟' : '最近更新') + ' · ' + time, stale);
+      } catch {
+        setStatus(data ? '更新失败 · 显示上次成绩' : '暂时无法读取排名', true);
+        if (!data) body.innerHTML = '<tr><td colspan="6" class="empty muted">排名暂不可用，请稍后重试。</td></tr>';
       }
     }
-    update(); setInterval(update, 10000);
+    update();
+    setInterval(update, 10000);
   </script>
 </body>
 </html>
-
-
