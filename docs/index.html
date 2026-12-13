@@ -39,14 +39,35 @@
     .hint { margin: 14px 2px; color: #728098; font-size: 12px; line-height: 1.6; }
     .source { color: #2347ad; text-decoration: none; }
     .source:hover { text-decoration: underline; }
-    .tooltip { position: fixed; z-index: 10; width: min(360px, calc(100vw - 28px)); padding: 16px; background: #17233a; color: white; border-radius: 13px; box-shadow: 0 16px 38px #17233a55; display: none; font-size: 13px; line-height: 1.5; pointer-events: auto; }
+    .tooltip { position: fixed; z-index: 10; width: min(360px, calc(100vw - 28px)); max-height: calc(100vh - 20px); overflow: auto; padding: 16px; background: #17233a; color: white; border-radius: 13px; box-shadow: 0 16px 38px #17233a55; display: none; font-size: 13px; line-height: 1.5; pointer-events: auto; }
     .tooltip h3 { font-size: 15px; margin: 0 0 10px; }
+    .tooltip-close { float: right; border: 0; background: transparent; color: #d6e2f7; font-size: 20px; line-height: 1; padding: 0 0 8px 8px; cursor: pointer; }
     .tooltip dl { display: grid; grid-template-columns: 70px 1fr; gap: 7px 8px; margin: 0; }
     .tooltip dt { color: #acbad0; }
     .tooltip dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
     .tooltip a { color: #a7c3ff; overflow-wrap: anywhere; }
     .tooltip .links { margin-top: 12px; display: flex; flex-direction: column; gap: 5px; }
-    @media (max-width: 700px) { header { align-items: start; flex-direction: column; } .wrap { padding: 24px 12px 50px; } th, td { padding: 11px 10px; } .stat { min-width: 120px; } .hide-small { display: none; } }
+    @media (max-width: 700px) {
+      header { align-items: start; flex-direction: column; }
+      .wrap { padding: 24px 12px 50px; }
+      .stat { min-width: 120px; }
+      .tablebox { overflow: visible; }
+      table, tbody { display: block; width: 100%; }
+      thead { display: none; }
+      tbody tr { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; grid-template-areas: "rank team team" "rank number passes" "rank time link"; gap: 6px 10px; padding: 14px; border-top: 1px solid #edf1f6; }
+      tbody tr:first-child { border-top: 0; }
+      tbody td { display: block; border: 0; padding: 0; min-width: 0; font-size: 13px; }
+      tbody td:nth-child(1) { grid-area: rank; align-self: center; font-size: 21px; }
+      tbody td:nth-child(2) { grid-area: number; color: #728098; }
+      tbody td:nth-child(3) { grid-area: team; font-size: 16px; line-height: 1.45; }
+      tbody td:nth-child(4) { grid-area: passes; text-align: right; white-space: nowrap; }
+      tbody td:nth-child(5) { grid-area: time; color: #52647e; }
+      tbody td:nth-child(6) { grid-area: link; text-align: right; white-space: nowrap; }
+      tbody td:nth-child(2)::before { content: "序号 "; }
+      tbody td:nth-child(4)::before { content: "通关 "; color: #728098; }
+      tbody td:nth-child(5)::before { content: "成绩 "; color: #728098; }
+      .tooltip { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; width: auto; max-height: 65vh; }
+    }
   </style>
 </head>
 <body>
@@ -86,7 +107,7 @@
         ['成绩原文', row.timeText || '未填写'], ['比赛时间', row.matchTime || '未填写'],
         ['视频位置', row.clip || '未填写'], ['备注', row.note || '无'],
       ];
-      tooltip.innerHTML = `<h3>${escapeHtml(row.name)}</h3><dl>${parts.map(([key,value]) => `<dt>${key}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>` +
+      tooltip.innerHTML = `<button type="button" class="tooltip-close" aria-label="关闭详情">×</button><h3>${escapeHtml(row.name)}</h3><dl>${parts.map(([key,value]) => `<dt>${key}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl>` +
         (row.links.length ? `<div class="links">${row.links.map((url,index) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">成绩链接 ${index+1} ↗</a>`).join('')}</div>` : '');
     }
     function positionTooltip(event) {
@@ -105,6 +126,8 @@
     body.addEventListener('mouseleave', () => { activeRow = null; hideTimer = setTimeout(() => { tooltip.style.display = 'none'; }, 250); });
     tooltip.addEventListener('mouseenter', () => clearTimeout(hideTimer));
     tooltip.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+    tooltip.addEventListener('click', event => { if (event.target.closest('.tooltip-close')) tooltip.style.display = 'none'; });
+    document.addEventListener('click', event => { if (!tooltip.contains(event.target) && !body.contains(event.target)) tooltip.style.display = 'none'; });
     body.addEventListener('click', event => {
       const tr = event.target.closest('tr[data-number]');
       if (!tr || !data) return;
